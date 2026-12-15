@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Lane — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #3a4a7a 0%, #1c2440 55%, #11172c 100%);
+    color: #f6ecd7; padding: 14px 18px 16px;
+  }
+  header { max-width: 1240px; margin: 0 auto; }
+  .title-row { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 34px; letter-spacing: .5px; color: #ffd98a; text-shadow: 0 2px 0 #7a4a12; }
+  h1 .sub { color: #f6ecd7; font-size: 20px; font-style: italic; text-shadow: none; }
+  #sceneName { font-size: 19px; color: #bcd3ff; font-style: italic; }
+  .hud { display: flex; gap: 10px; align-items: stretch; margin: 10px 0 12px; flex-wrap: wrap; }
+  .pill {
+    background: rgba(255,244,214,.08); border: 1.5px solid rgba(255,217,138,.45);
+    border-radius: 14px; padding: 6px 14px; font-size: 18px; display: flex; align-items: center; gap: 8px;
+  }
+  .pill b { font-size: 22px; color: #fff; }
+  #remainPill { background: #ffd98a; color: #4a2c05; border-color: #fff2cf; box-shadow: 0 3px 14px rgba(255,200,90,.45); }
+  #remainPill b { color: #7a1f1f; font-size: 30px; line-height: 1; }
+  #hearts { color: #ff7d8a; letter-spacing: 3px; font-size: 21px; }
+  #timer.low { color: #ff8a8a; }
+  #dots { letter-spacing: 4px; color: #8fe3a8; font-size: 17px; }
+  main { max-width: 1240px; margin: 0 auto; }
+  .panels { display: flex; gap: 16px; justify-content: center; }
+  figure { margin: 0; flex: 1 1 0; max-width: 612px; }
+  figcaption { text-align: center; font-size: 15px; letter-spacing: 3px; color: #bcd3ff; margin: 0 0 5px; text-transform: uppercase; }
+  canvas.panel {
+    width: 100%; height: auto; display: block; border-radius: 16px; cursor: crosshair;
+    border: 3px solid #ffd98a; box-shadow: 0 10px 30px rgba(0,0,0,.5); background: #87b7d9;
+  }
+  canvas.panel:focus { outline: 3px solid #8fe3a8; outline-offset: 2px; }
+  .bar { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  button {
+    font-family: inherit; font-size: 17px; padding: 8px 18px; border-radius: 999px; cursor: pointer;
+    background: #2c3a66; color: #f6ecd7; border: 1.5px solid rgba(255,217,138,.6);
+  }
+  button:hover:not(:disabled) { background: #3a4c85; }
+  button:disabled { opacity: .45; cursor: default; }
+  #message { font-size: 19px; font-style: italic; color: #ffe9b8; min-height: 24px; flex: 1; }
+  .keys { font-size: 14px; color: #9db1dd; margin-top: 8px; text-align: center; }
+  #overlay {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(10,14,30,.72); z-index: 5;
+  }
+  #overlay.show { display: flex; }
+  .card {
+    background: linear-gradient(180deg, #fff6df, #ffe9bd); color: #43300f; border-radius: 22px;
+    padding: 34px 48px; text-align: center; max-width: 560px; box-shadow: 0 24px 60px rgba(0,0,0,.6);
+    border: 3px solid #d9a441;
+  }
+  .card h2 { margin: 0 0 10px; font-size: 38px; color: #7a1f1f; }
+  .card p { font-size: 19px; line-height: 1.45; margin: 8px 0; }
+  .card button { background: #7a1f1f; color: #fff6df; border-color: #7a1f1f; font-size: 20px; margin-top: 14px; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<header>
+  <div class="title-row">
+    <h1>🏮 Lantern Lane <span class="sub">— spot the difference</span></h1>
+    <span id="sceneName"></span>
+  </div>
+  <div class="hud">
+    <div class="pill" id="remainPill">🔍 <b id="remain">7</b> differences left</div>
+    <div class="pill">Found <span id="dots"></span></div>
+    <div class="pill">⏱ <b id="timer">2:00</b></div>
+    <div class="pill"><span id="hearts">♥♥♥</span></div>
+    <div class="pill">Score <b id="score">0</b></div>
+    <div class="pill">Hints <b id="hints">3</b></div>
+  </div>
+</header>
+<main>
+  <div class="panels">
+    <figure>
+      <figcaption>Original</figcaption>
+      <canvas id="left" class="panel" width="600" height="450" tabindex="0"
+        aria-label="Original picture. Click a difference, or use arrow keys and Enter."></canvas>
+    </figure>
+    <figure>
+      <figcaption>Almost the same…</figcaption>
+      <canvas id="right" class="panel" width="600" height="450" tabindex="0"
+        aria-label="Altered picture. Click a difference, or use arrow keys and Enter."></canvas>
+    </figure>
+  </div>
+  <div class="bar">
+    <button id="hintBtn" type="button">💡 Hint (H)</button>
+    <button id="pauseBtn" type="button">⏸ Pause (P)</button>
+    <button id="restartBtn" type="button">↻ Restart scene (R)</button>
+    <span id="message"></span>
+  </div>
+  <p class="keys">Click either picture where they differ · a wrong click costs a heart and 5 seconds ·
+    keyboard: arrows move the ring, Tab switches picture, Enter marks, H hint, P pause, R restart</p>
+</main>
+<div id="overlay"><div class="card">
+  <h2 id="ovTitle"></h2><p id="ovText"></p>
+  <button id="ovBtn" type="button"></button>
+</div></div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
